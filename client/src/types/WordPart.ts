@@ -1,5 +1,5 @@
 export type WordPart = {
   id: number;
   label: string;
-  status?: "mastered" | "needs_practice";
+  status?: "mastered" | "needs_work";
 }
