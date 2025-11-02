@@ -4,19 +4,25 @@ import WordPartDetail from "./WordPartDetail.tsx";
 
 interface WordPartsViewProps {
   levelId: string;
+  sessionId: number;
 }
 
-const WordPartsList: FC<WordPartsViewProps> = ({ levelId }) => {
+const WordPartsList: FC<WordPartsViewProps> = ({ levelId, sessionId }) => {
   const [wordParts, setWordParts] = useState<WordPart[]>([]);
   const [selectedWordPart, setSelectedWordPart] = useState<WordPart | null>(null);
 
   useEffect(() => {
     // load word parts from http://localhost:3000/phonics_levels/:id/word_parts
-    fetch(`http://localhost:3000/phonics_levels/${levelId}/word_parts`)
+
+    fetch(`/phonics_levels/${levelId}/word_parts`)
       .then((response) => response.json())
       .then((data) => setWordParts(data as WordPart[]))
       .catch((error) => console.error("Error fetching word parts", error));
   }, [levelId]);
+
+  const handleWordPartClick = (id: number) => {
+    setSelectedWordPart(wordParts.find((wp) => wp.id === id) || null);
+  };
 
   const updateWordPartStatus = (wordPartId: number, status: "mastered" | "needs_work") => {
     setWordParts((prev) =>
@@ -27,29 +33,25 @@ const WordPartsList: FC<WordPartsViewProps> = ({ levelId }) => {
     );
   };
 
-  const updateStatusOnServer = async (wordPartId: number, status: "mastered" | "needs_work") => {
+  const recordReview = async (wordPartId: number, status: "mastered" | "needs_work") => {
     try {
-      await fetch(`http://localhost:3000/word_parts/${wordPartId}/update_status`, {
-        method: "PATCH",
+      await fetch(`http://localhost:3000/study_sessions/${sessionId}/flashcard_reviews`, {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ word_part_id: wordPartId, status }),
       });
       updateWordPartStatus(wordPartId, status);
     } catch (error) {
-      console.error("Error updating word part status:", error);
+      console.error("Error recording review:", error);
     }
   };
 
-  const handleWordPartClick = (wordPartId: number) => {
-    setSelectedWordPart(wordParts.find((wp) => wp.id === wordPartId) || null);
-  };
-
   const handleNeedsWork = () => {
-    if (selectedWordPart) updateStatusOnServer(selectedWordPart.id, "needs_work");
+    if (selectedWordPart) recordReview(selectedWordPart.id, "needs_work");
   };
 
   const handleMastered = () => {
-    if (selectedWordPart) updateStatusOnServer(selectedWordPart.id, "mastered");
+    if (selectedWordPart) recordReview(selectedWordPart.id, "mastered");
   };
 
   return (
@@ -59,7 +61,7 @@ const WordPartsList: FC<WordPartsViewProps> = ({ levelId }) => {
         <button
           key={wordPart.id}
           type="button"
-          className={`mr-2 mb-2 px-2 py-1 border rounded hover:bg-gray-200 cursor-pointer
+          className={`mr-2 mb-2 px-2 py-1 border rounded cursor-pointer
             ${wordPart.status === "mastered" ? "bg-green-300" : ""}
             ${wordPart.status === "needs_work" ? "bg-red-300" : ""}
           `}
