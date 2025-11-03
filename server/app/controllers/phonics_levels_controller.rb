@@ -1,12 +1,23 @@
 class PhonicsLevelsController < ApplicationController
   def index
-    order_by = params[:order_by] || "level_number"
-    @phonic_levels = PhonicsLevel.where("level_number >= #{params[:min_level] || 1}").order(order_by)
+    min_level = [params[:min_level].to_i, 1].max
+    order_by = sanitize_order(params[:order_by])
 
-    levels_with_counts = @phonic_levels.map do |level|
-      level.as_json.merge(word_part_count: level.word_parts.count)
-    end
+    levels = PhonicsLevel
+               .where("level_number >= ?", min_level)
+               .order(order_by)
 
-    render json: levels_with_counts
+    render json: levels.as_json(methods: :word_part_count)
+  end
+
+  private
+
+  def sanitize_order(param)
+    allowed = %w[level_number created_at updated_at]
+    return "level_number" unless param.present?
+
+    col, dir = param.split
+    dir = %w[ASC DESC].include?(dir&.upcase) ? dir : "ASC"
+    allowed.include?(col) ? "#{col} #{dir}" : "level_number"
   end
 end

@@ -3,8 +3,7 @@ class StudySessionsController < ApplicationController
 
   def create
     level = PhonicsLevel.find(params[:phonics_level_id])
-    session = StudySession.create!(phonics_level: level, started_at: Time.current)
-
+    session = level.study_sessions.create!(started_at: Time.current)
     render json: session, status: :created
   end
 
@@ -14,15 +13,8 @@ class StudySessionsController < ApplicationController
   end
 
   def show
-    render json: {
-      id: @study_session.id,
-      level: @study_session.phonics_level.level_number,
-      started_at: @study_session.started_at,
-      ended_at: @study_session.ended_at,
-      duration_seconds: @study_session.duration_seconds,
-      total_reviews: @study_session.total_reviews,
-      mastered_percentage: @study_session.mastered_percentage
-    }
+    render json: @study_session.as_json(methods: %i[duration_seconds total_reviews mastered_percentage],
+                                        include: { phonics_level: { only: :level_number } })
   end
 
   private

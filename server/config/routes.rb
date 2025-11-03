@@ -1,26 +1,27 @@
 Rails.application.routes.draw do
-  # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
+  # Levels & word parts
   resources :phonics_levels, only: [:index] do
     resources :word_parts, only: [:index]
   end
 
+  # Word part status updates
   resources :word_parts, only: [] do
     member do
       patch :update_status
     end
   end
 
+  # Study sessions and reviews
   resources :study_sessions, only: [:create, :show] do
     member do
       patch :end, to: "study_sessions#end_session"
     end
+
     resources :flashcard_reviews, only: [:create]
   end
 
-  # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
-  # Can be used by load balancers and uptime monitors to verify that the app is live.
+  # Health check
   get "up" => "rails/health#show", as: :rails_health_check
 
-  # Defines the root path route ("/")
-  # root "posts#index"
+  # root "posts#index" # (optional, not needed for this test)
 end
