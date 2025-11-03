@@ -1,34 +1,48 @@
-import {describe, expect, it, vi} from "vitest";
-import WordPartDetail from "./WordPartDetail.tsx";
-import {fireEvent, render, screen} from "@testing-library/react";
-import {WordPart} from "../types/WordPart.ts";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import WordPartDetail from "./WordPartDetail";
+import { WordPart } from "../types/WordPart";
+
+beforeEach(() => cleanup());
 
 describe("WordPartDetail", () => {
-    it("calls the onNeedsWork callback when the Needs Work button is clicked", () => {
-        const onNeedsWork = vi.fn();
-        const onMastered = vi.fn();
+  const wordPart: WordPart = { id: 1, label: "test" };
 
-        const wordPart: WordPart = {id: 1, label: "test"};
+  it("calls the onNeedsWork callback when the 'Needs work' button is clicked", () => {
+    const onNeedsWork = vi.fn();
+    const onMastered = vi.fn();
 
-        render(<WordPartDetail wordPart={wordPart} onMastered={onMastered} onNeedsWork={onNeedsWork}/>);
+    render(
+      <WordPartDetail
+        wordPart={wordPart}
+        onMastered={onMastered}
+        onNeedsWork={onNeedsWork}
+      />
+    );
 
-        const needsWorkButton = screen.getByRole("button", {name: "Needs work" });
-        fireEvent.click(needsWorkButton);
+    const needsWorkButton = screen.getByRole("button", { name: "Needs work" });
+    fireEvent.click(needsWorkButton);
 
-        expect(onNeedsWork).toHaveBeenCalled();
-    });
+    expect(onNeedsWork).toHaveBeenCalledTimes(1);
+    expect(onMastered).not.toHaveBeenCalled();
+  });
 
-    it("calls the onMastered callback when the Mastered button is clicked", () => {
-        const onNeedsWork = vi.fn();
-        const onMastered = vi.fn();
+  it("calls the onMastered callback when the 'Got it!' button is clicked", () => {
+    const onNeedsWork = vi.fn();
+    const onMastered = vi.fn();
 
-        const wordPart: WordPart = {id: 1, label: "test"};
+    render(
+      <WordPartDetail
+        wordPart={wordPart}
+        onMastered={onMastered}
+        onNeedsWork={onNeedsWork}
+      />
+    );
 
-        render(<WordPartDetail wordPart={wordPart} onMastered={onMastered} onNeedsWork={onNeedsWork}/>);
+    const masteredButton = screen.getByRole("button", { name: "Got it!" });
+    fireEvent.click(masteredButton);
 
-        const masteredButton = screen.getByRole("button", {name: "Needs work" });
-        fireEvent.click(masteredButton);
-
-        expect(onMastered).toHaveBeenCalled();
-    });
+    expect(onMastered).toHaveBeenCalledTimes(1);
+    expect(onNeedsWork).not.toHaveBeenCalled();
+  });
 });

@@ -1,81 +1,65 @@
-import { FC, useEffect, useState } from "react";
-import { WordPart } from "../types/WordPart.ts";
-import WordPartDetail from "./WordPartDetail.tsx";
+import { FC, useState } from "react";
+import { useWordParts } from "../hooks/useWordParts";
+import { WordPart } from "../types/WordPart";
+import WordPartDetail from "./WordPartDetail";
+import { API_BASE_URL } from "../constants";
 
-interface WordPartsViewProps {
+interface Props {
   levelId: string;
   sessionId: number;
 }
 
-const WordPartsList: FC<WordPartsViewProps> = ({ levelId, sessionId }) => {
-  const [wordParts, setWordParts] = useState<WordPart[]>([]);
-  const [selectedWordPart, setSelectedWordPart] = useState<WordPart | null>(null);
+const WordPartsList: FC<Props> = ({ levelId, sessionId }) => {
+  const { wordParts, setWordParts, loading } = useWordParts(levelId);
+  const [selected, setSelected] = useState<WordPart | null>(null);
 
-  useEffect(() => {
-    // load word parts from http://localhost:3000/phonics_levels/:id/word_parts
-
-    fetch(`/phonics_levels/${levelId}/word_parts`)
-      .then((response) => response.json())
-      .then((data) => setWordParts(data as WordPart[]))
-      .catch((error) => console.error("Error fetching word parts", error));
-  }, [levelId]);
-
-  const handleWordPartClick = (id: number) => {
-    setSelectedWordPart(wordParts.find((wp) => wp.id === id) || null);
-  };
-
-  const updateWordPartStatus = (wordPartId: number, status: "mastered" | "needs_work") => {
+  const updateLocalStatus = (id: number, status: "mastered" | "needs_work") => {
     setWordParts((prev) =>
-      prev.map((wp) => (wp.id === wordPartId ? { ...wp, status } : wp))
+      prev.map((wp) => (wp.id === id ? { ...wp, status } : wp))
     );
-    setSelectedWordPart((prev) =>
-      prev && prev.id === wordPartId ? { ...prev, status } : prev
-    );
+    setSelected((prev) => (prev && prev.id === id ? { ...prev, status } : prev));
   };
 
-  const recordReview = async (wordPartId: number, status: "mastered" | "needs_work") => {
+  const recordReview = async (id: number, status: "mastered" | "needs_work") => {
     try {
-      await fetch(`http://localhost:3000/study_sessions/${sessionId}/flashcard_reviews`, {
+      await fetch(`${API_BASE_URL}/study_sessions/${sessionId}/flashcard_reviews`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ word_part_id: wordPartId, status }),
+        body: JSON.stringify({ word_part_id: id, status }),
       });
-      updateWordPartStatus(wordPartId, status);
+      updateLocalStatus(id, status);
     } catch (error) {
       console.error("Error recording review:", error);
     }
   };
 
-  const handleNeedsWork = () => {
-    if (selectedWordPart) recordReview(selectedWordPart.id, "needs_work");
-  };
-
-  const handleMastered = () => {
-    if (selectedWordPart) recordReview(selectedWordPart.id, "mastered");
-  };
+  if (loading) return <p>Loading word parts...</p>;
 
   return (
     <div className="my-4">
       <h2 className="text-xl mb-4">Word Parts</h2>
-      {wordParts.map((wordPart) => (
+
+      {wordParts.map((wp) => (
         <button
-          key={wordPart.id}
+          key={wp.id}
           type="button"
           className={`mr-2 mb-2 px-2 py-1 border rounded cursor-pointer
-            ${wordPart.status === "mastered" ? "bg-green-300" : ""}
-            ${wordPart.status === "needs_work" ? "bg-red-300" : ""}
+            ${wp.status === "mastered" ? "bg-green-300" : ""}
+            ${wp.status === "needs_work" ? "bg-red-300" : ""}
           `}
-          onClick={() => handleWordPartClick(wordPart.id)}
+          onClick={() => setSelected(wp)}
         >
-          {wordPart.label}
+          {wp.label}
         </button>
       ))}
+
       <hr />
-      {selectedWordPart && (
+
+      {selected && (
         <WordPartDetail
-          wordPart={selectedWordPart}
-          onNeedsWork={handleNeedsWork}
-          onMastered={handleMastered}
+          wordPart={selected}
+          onNeedsWork={() => recordReview(selected.id, "needs_work")}
+          onMastered={() => recordReview(selected.id, "mastered")}
         />
       )}
     </div>
