@@ -118,3 +118,68 @@ Either:
 > **Chapter One assessors:** Please refer to the [assessors' notes][an] on Google Drive.
 
 [an]: https://docs.google.com/document/d/1lIdLigqrOOtEvvWsUbzplrFNRqDMNaPOp8wspphBEtc/edit?usp=sharing
+
+
+## Approach & Implementation Details
+
+### Overall Strategy
+I focused on building a clean, maintainable, and testable implementation of both the backend (Rails API) and frontend (React + Vite) that fulfills all requirements of the Flashcards take-home.
+
+The main goals were:
+- Make the **API modular and extensible** for future functionality (e.g., a "Progress" page).
+- Ensure the **frontend** follows clear React best practices, including hooks, separation of concerns, and testability.
+- Maintain **data integrity and robustness** with model validations and request specs.
+- Keep the app simple to run locally using standard Rails and Vite commands.
+
+---
+
+### Backend (Rails API)
+The backend exposes endpoints for:
+- Listing phonics levels and their word parts.
+- Updating a word part’s `status` ("mastered" or "needs_work").
+- Managing **study sessions**, including:
+  - Starting a session (`POST /study_sessions`)
+  - Recording individual flashcard reviews (`POST /study_sessions/:id/flashcard_reviews`)
+  - Ending a session (`PATCH /study_sessions/:id/end`)
+  - Retrieving session metrics (duration, number of reviews, mastered percentage)
+
+**Key design choices:**
+- Controllers handle only minimal logic — domain logic lives in models (`StudySession`, `FlashcardReview`).
+- Strong validations ensure data consistency:
+  - `FlashcardReview` enforces uniqueness per `(study_session_id, word_part_id)`.
+  - `StudySession` validates presence of `started_at`.
+- Each controller is tested with **RSpec request specs**, ensuring reliable API behavior.
+- The app includes proper **CORS configuration** to allow frontend communication.
+
+---
+
+### Frontend (React + Vite)
+The React app interacts with the API and renders a simple study interface.
+
+**Structure:**
+- `/components`: UI components (`LevelSelector`, `WordPartsList`, `WordPartDetail`)
+- `/hooks`: Custom React hooks for API logic (`useLevels`, `useWordParts`, `useStudySession`)
+- `/types`: Shared TypeScript types for data consistency.
+
+**Flow:**
+1. `LevelSelector` fetches all levels using `useLevels`.
+2. When a level is selected, it starts a new study session with `useStudySession`.
+3. `WordPartsList` loads all flashcards for the level via `useWordParts`.
+4. Clicking “Got it!” or “Needs work”:
+   - Updates color in the UI (green/red).
+   - Sends a POST request to `/study_sessions/:id/flashcard_reviews`.
+5. When a new level is selected, the previous session is ended.
+
+**Testing:**
+- Component tests with Vitest and React Testing Library.
+- Hook tests ensure proper API interaction and state transitions.
+
+---
+
+### Summary
+- ✅ Rails API with full model, request, and integration tests.
+- ✅ React frontend using modern hooks and minimal dependencies.
+- ✅ Clear separation between presentation and logic layers.
+- ✅ Codebase structured for maintainability and future extension (e.g., authentication or user progress dashboard).
+
+This approach balances **clarity, correctness, and scalability**, providing a solid foundation for continued development.
